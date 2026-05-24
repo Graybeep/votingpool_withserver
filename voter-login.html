@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voter Access | VoteOnline Secure Portal</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Poppins:wght@400;500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #020617;
+            --glass-bg: rgba(15, 23, 42, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --primary: #0ea5e9;
+            --secondary: #6366f1;
+            --primary-hover: #38bdf8;
+            --text-light: #f8fafc;
+            --text-muted: #94a3b8;
+            --danger: #ef4444;
+            --success: #10b981;
+            --warning: #f59e0b;
+        }
+
+        h1, h2, h3, h4, h5, h6 { font-family: 'Outfit', sans-serif; font-weight: 700; letter-spacing: -0.02em; }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: radial-gradient(circle at top right, #0f172a, #020617);
+            color: var(--text-light);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Abstract Background Blobs */
+        .blob {
+            position: absolute; filter: blur(100px); z-index: -1; opacity: 0.3; border-radius: 50%;
+        }
+        .blob-1 { width: 400px; height: 400px; background: var(--primary); top: -100px; left: -100px; }
+        .blob-2 { width: 350px; height: 350px; background: #6366f1; bottom: -50px; right: -50px; }
+
+        .login-header {
+            position: fixed; top: 0; left: 0; width: 100%; padding: 25px 40px;
+            background: rgba(2, 6, 23, 0.6); backdrop-filter: blur(15px);
+            border-bottom: 1px solid var(--glass-border);
+            display: flex; justify-content: space-between; align-items: center; z-index: 100;
+        }
+
+        .header-logo, .home-link {
+            display: flex; align-items: center; color: var(--primary); font-weight: 800; text-decoration: none; font-size: 1.4rem; gap: 10px;
+        }
+        .home-link { font-size: 1rem; color: var(--text-muted); font-weight: 500; transition: 0.3s; }
+        .home-link:hover { color: var(--text-light); }
+
+        .auth-container {
+            background: var(--glass-bg); backdrop-filter: blur(25px); border: 1px solid var(--glass-border);
+            border-radius: 24px; box-shadow: 0 40px 100px rgba(0, 0, 0, 0.6);
+            width: 100%; max-width: 450px; padding: 45px; text-align: center; margin-top: 50px;
+            position: relative; overflow: hidden;
+            opacity: 0; transform: translateY(40px);
+        }
+
+        .auth-tabs {
+            display: flex; background: rgba(0,0,0,0.2); border-radius: 12px; margin-bottom: 30px; padding: 5px;
+        }
+        .auth-tab {
+            flex: 1; padding: 10px; cursor: pointer; border-radius: 8px; font-weight: 600; color: var(--text-muted); transition: 0.3s;
+        }
+        .auth-tab.active { background: var(--primary); color: white; box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3); }
+
+        .form-view { display: none; }
+        .form-view.active { display: block; }
+
+        .auth-title { font-family: 'Outfit', sans-serif; font-size: 1.8rem; margin-bottom: 1rem; font-weight: 700; color: var(--text-light); }
+        .auth-subtitle { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 30px; }
+
+        .form-group { margin-bottom: 20px; text-align: left; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 500; color: var(--text-muted); font-size: 0.9rem; }
+
+        .form-control {
+            width: 100%; padding: 14px 16px; background: rgba(15, 23, 42, 0.8);
+            border: 1px solid var(--glass-border); border-radius: 12px;
+            font-size: 1rem; color: var(--text-light); transition: 0.3s; font-family: inherit;
+        }
+        .form-control:focus { border-color: var(--primary); background: rgba(30, 41, 59, 0.8); outline: none; box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.15); }
+
+        .auth-btn {
+            width: 100%; padding: 14px; background: var(--primary); color: white; border: none; border-radius: 12px;
+            font-family: 'Outfit', sans-serif; font-size: 1.1rem; font-weight: 700; cursor: pointer; transition: 0.3s; margin-top: 10px;
+            box-shadow: 0 10px 25px rgba(14, 165, 233, 0.3);
+        }
+        .auth-btn:hover { background: var(--primary-hover); transform: translateY(-2px); box-shadow: 0 0 15px rgba(14, 165, 233, 0.4); }
+        .auth-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        .status-msg { 
+            margin-top: 15px; padding: 12px; border-radius: 8px; font-size: 0.9rem; display: none; 
+            background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+        .status-msg.success { background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.3); }
+        .status-msg.warning { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border-color: rgba(245, 158, 11, 0.3); }
+
+        /* Mobile Optimization */
+        @media (max-width: 768px) {
+            .blob { display: none !important; }
+            .login-header { backdrop-filter: none; background: #0f172a; border-bottom: 1px solid #1e293b; }
+            .auth-container { backdrop-filter: none; background: #0f172a; border: 1px solid #1e293b; box-shadow: none; padding: 25px 20px; }
+        }
+
+        .toggle-password {
+            position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
+            cursor: pointer; color: var(--text-muted); transition: 0.3s;
+        }
+        .toggle-password:hover { color: var(--text-light); }
+
+    </style>
+</head>
+<body>
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+
+    <header class="login-header">
+        <a href="index.html" class="header-logo"><i class="fas fa-vote-yea"></i> VoteOnline</a>
+        <a href="index.html" class="home-link"><i class="fas fa-arrow-left"></i> Home</a>
+    </header>
+
+    <div class="auth-container" id="authBox">
+        <div class="auth-tabs">
+            <div class="auth-tab active" data-tab="login">Login</div>
+            <div class="auth-tab" data-tab="register">Register</div>
+        </div>
+
+        <!-- Login View -->
+        <div id="loginView" class="form-view active">
+            <h1 class="auth-title">Voter Portal</h1>
+            <p class="auth-subtitle">Secure gateway for authorized voters.</p>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="loginVoterId">Voter ID</label>
+                    <input type="text" id="loginVoterId" class="form-control" placeholder="e.g. VOTE-2026-XXXX" required>
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">Access Password</label>
+                    <div style="position: relative;">
+                        <input type="password" id="loginPassword" class="form-control" placeholder="Provided by admin" required>
+                        <i class="fas fa-eye-slash toggle-password" aria-hidden="true"></i>
+                    </div>
+                </div>
+                <div id="loginStatus" class="status-msg" aria-live="polite"></div>
+                <button type="submit" class="auth-btn" id="loginBtn">Authorize Access <i class="fas fa-shield-alt" style="margin-left: 8px;"></i></button>
+            </form>
+        </div>
+
+        <!-- Register View -->
+        <div id="registerView" class="form-view">
+            <h1 class="auth-title">Self Registration</h1>
+            <p class="auth-subtitle">Request your secure credentials from the authority.</p>
+            <form id="registerForm">
+                <div class="form-group">
+                    <label for="regFullName">Full Name</label>
+                    <input type="text" id="regFullName" class="form-control" placeholder="John Doe" required>
+                </div>
+                <div class="form-group">
+                    <label for="regVoterId">Desired Voter ID</label>
+                    <input type="text" id="regVoterId" class="form-control" placeholder="Create your unique ID" required>
+                </div>
+                <div class="form-group">
+                    <label for="regEmail">Email Address <span style="color: var(--primary); font-size: 0.8rem;">(Password will be sent here)</span></label>
+                    <input type="email" id="regEmail" class="form-control" placeholder="your@email.com" required>
+                </div>
+                <div id="regStatus" class="status-msg" aria-live="polite"></div>
+                <button type="submit" class="auth-btn" id="regBtn">Request ID <i class="fas fa-paper-plane" style="margin-left: 8px;"></i></button>
+            </form>
+        </div>
+    </div>
+
+    <script type="module">
+        import { db, auth, API_BASE_URL } from './firebase-config.js';
+        import { collection, query, where, getDocs, addDoc, updateDoc, doc } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+        import { signInAnonymously } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-auth.js";
+
+        // Add this right after the GSAP animation line:
+        signInAnonymously(auth).catch((error) => console.error("Auth Init Error:", error));
+
+        // Entrance Animation with matchMedia for mobile optimization
+        let mm = gsap.matchMedia();
+        mm.add("(min-width: 768px)", () => {
+            gsap.to("#authBox", { opacity: 1, y: 0, duration: 1, ease: "power4.out" });
+        });
+        mm.add("(max-width: 767px)", () => {
+            gsap.to("#authBox", { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" });
+        });
+
+        // Tab Switching
+        const tabs = document.querySelectorAll('.auth-tab');
+        const views = document.querySelectorAll('.form-view');
+
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                const target = tab.getAttribute('data-tab');
+                tabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+
+                views.forEach(v => {
+                    v.classList.remove('active');
+                    if(v.id === target + 'View') {
+                        v.classList.add('active');
+                        gsap.from(v, { opacity: 0, y: 10, duration: 0.4 });
+                    }
+                });
+            });
+        });
+
+        // Password Reveal
+        document.querySelector('.toggle-password').addEventListener('click', function() {
+            const input = this.previousElementSibling;
+            input.type = input.type === 'password' ? 'text' : 'password';
+            this.classList.toggle('fa-eye-slash');
+            this.classList.toggle('fa-eye');
+        });
+
+        // 1. REGISTRATION LOGIC
+        const registerForm = document.getElementById('registerForm');
+        const regStatus = document.getElementById('regStatus');
+        const regBtn = document.getElementById('regBtn');
+
+        registerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fullName = document.getElementById('regFullName').value.trim();
+            const voterId = document.getElementById('regVoterId').value.trim().toUpperCase();
+
+            regBtn.disabled = true;
+            regBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+            regStatus.style.display = 'none';
+
+            try {
+                // Check if ID exists
+                const q = query(collection(db, "voters"), where("voterId", "==", voterId));
+                const snap = await getDocs(q);
+
+                if (!snap.empty) {
+                    throw new Error("This Voter ID is already registered or requested.");
+                }
+
+                const email = document.getElementById('regEmail').value.trim().toLowerCase();
+
+                await addDoc(collection(db, "voters"), {
+                    fullName,
+                    voterId,
+                    email,
+                    isApproved: false,
+                    hasVoted: false,
+                    createdAt: new Date().toISOString(),
+                    votedForId: null,
+                    votedForName: null
+                });
+
+                regStatus.className = 'status-msg success';
+                regStatus.innerHTML = '<i class="fas fa-check-circle"></i> Request sent! Please wait for admin approval.';
+                regStatus.style.display = 'block';
+                registerForm.reset();
+
+            } catch (err) {
+                regStatus.className = 'status-msg';
+                regStatus.textContent = err.message;
+                regStatus.style.display = 'block';
+            } finally {
+                regBtn.disabled = false;
+                regBtn.innerHTML = 'Request ID <i class="fas fa-paper-plane" style="margin-left: 8px;"></i>';
+            }
+        });
+
+        // 2. LOGIN LOGIC with Approval Guard
+        const loginForm = document.getElementById('loginForm');
+        const loginStatus = document.getElementById('loginStatus');
+        const loginBtn = document.getElementById('loginBtn');
+
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const voterId = document.getElementById('loginVoterId').value.trim().toUpperCase();
+            const password = document.getElementById('loginPassword').value;
+
+            loginBtn.disabled = true;
+            loginBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Authenticating...';
+            loginStatus.style.display = 'none';
+
+            try {
+                if (!auth.currentUser) {
+                    throw new Error("Secure connection not established. Please refresh the page.");
+                }
+
+                const response = await fetch(`${API_BASE_URL}/voter-login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        voterId,
+                        password,
+                        firebaseUID: auth.currentUser.uid
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    if (data.code === 'PENDING') {
+                        loginStatus.className = 'status-msg warning';
+                        loginStatus.innerHTML = '<i class="fas fa-clock"></i> Your registration is still pending administrator review.';
+                        loginStatus.style.display = 'block';
+                        return;
+                    }
+                    throw new Error(data.error || "Authentication failed.");
+                }
+
+                // Create Session
+                const sessionToken = crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2);
+                sessionStorage.setItem('voterSessionToken', sessionToken);
+                sessionStorage.setItem('voterDocId', data.voterDocId);
+                sessionStorage.setItem('voterId', voterId);
+
+                gsap.to("#authBox", { opacity: 0, scale: 0.9, duration: 0.3, onComplete: () => {
+                    window.location.replace('voter.html');
+                }});
+
+            } catch (err) {
+                loginStatus.className = 'status-msg';
+                loginStatus.textContent = err.message || "Invalid credentials.";
+                loginStatus.style.display = 'block';
+                gsap.fromTo(loginStatus, { x: -5 }, { x: 5, repeat: 5, yoyo: true, duration: 0.05, clearProps: "x" });
+            } finally {
+                loginBtn.disabled = false;
+                loginBtn.innerHTML = 'Authorize Access <i class="fas fa-shield-alt" style="margin-left: 8px;"></i>';
+            }
+        });
+    </script>
+</body>
+</html>

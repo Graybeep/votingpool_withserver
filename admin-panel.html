@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+        if (!sessionStorage.getItem('adminSessionToken')) {
+            window.location.replace('admin-login.html');
+        }
+    </script>
+    <title>Admin Dashboard | VoteOnline Authority</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Poppins:wght@400;500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <!-- Backend API Integration for Secure Operations -->
+
+    <style>
+        :root {
+            --bg-color: #020617;
+            --glass-bg: rgba(15, 23, 42, 0.7);
+            --glass-panel: rgba(30, 41, 59, 0.4);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --primary: #0ea5e9;
+            --secondary: #6366f1;
+            --primary-hover: #38bdf8;
+            --text-light: #f8fafc;
+            --text-muted: #94a3b8;
+            --danger: #ef4444;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --sidebar-width: 280px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        h1, h2, h3, h4, h5, h6 { font-family: 'Outfit', sans-serif; font-weight: 700; letter-spacing: -0.02em; }
+        table, .stat-card p, #activityFeed { font-family: 'Inter', sans-serif; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-light);
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            overflow-x: hidden;
+        }
+
+        .ambient-bg { position: fixed; inset: 0; z-index: -1; background: radial-gradient(circle at top right, #0f172a, #020617); }
+        .blob { position: absolute; filter: blur(100px); z-index: -1; opacity: 0.2; border-radius: 50%; }
+        .blob-1 { width: 500px; height: 500px; background: var(--primary); top: -100px; left: -100px; }
+        .blob-2 { width: 400px; height: 400px; background: #6366f1; bottom: 0; right: 0; }
+
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-width); background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(20px); border-right: 1px solid var(--glass-border);
+            padding: 40px 25px; display: flex; flex-direction: column; height: 100vh; position: fixed; left: 0; top: 0; z-index: 1000;
+        }
+        .sidebar-brand { font-size: 1.8rem; font-weight: 800; color: var(--text-light); margin-bottom: 50px; display: flex; align-items: center; gap: 12px; }
+        .sidebar-brand i { color: var(--primary); }
+        
+        .nav-links { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+        .nav-link { 
+            padding: 14px 20px; border-radius: 12px; color: var(--text-muted); text-decoration: none; transition: 0.3s; 
+            display: flex; align-items: center; gap: 15px; cursor: pointer; font-weight: 500;
+        }
+        .nav-link:hover, .nav-link.active { background: rgba(14, 165, 233, 0.1); color: var(--primary); }
+        .nav-link i { font-size: 1.2rem; }
+        
+        .nav-badge { 
+            background: var(--danger); color: white; font-size: 0.75rem; padding: 2px 8px; border-radius: 20px; 
+            margin-left: auto; font-weight: 700; display: none;
+        }
+
+        .logout-btn { 
+            margin-top: auto; background: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.15); 
+            padding: 14px; border-radius: 12px; text-align: center; cursor: pointer; transition: 0.3s; font-family: 'Outfit', sans-serif; font-weight: 700;
+        }
+        .logout-btn:hover { background: var(--danger); color: white; box-shadow: 0 0 15px rgba(239, 68, 68, 0.4); }
+
+        /* Main Content */
+        .main-content { margin-left: var(--sidebar-width); padding: 50px 60px; flex: 1; min-height: 100vh; position: relative; }
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; }
+        .page-title { font-size: 2.2rem; font-weight: 700; color: var(--text-light); }
+
+        .header-actions { display: flex; gap: 15px; align-items: center; }
+
+        .btn { 
+            padding: 10px 20px; border: none; border-radius: 10px; cursor: pointer; font-family: 'Outfit', sans-serif; font-weight: 600; transition: 0.3s; 
+            display: inline-flex; align-items: center; gap: 10px; white-space: nowrap;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 15px rgba(14, 165, 233, 0.4); }
+        .btn-outline { background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); color: var(--text-light); }
+        .btn-outline:hover { background: rgba(255,255,255,0.1); transform: translateY(-2px); }
+        .btn-success { background: var(--success); color: white; }
+        .btn-danger { background: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.15); }
+        .btn-danger:hover { background: var(--danger); color: white; box-shadow: 0 0 15px rgba(239, 68, 68, 0.4); }
+        .btn-sm { padding: 6px 12px; font-size: 0.85rem; border-radius: 6px; }
+
+        /* Dashboard Stats */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 25px; margin-bottom: 40px; }
+        .stat-card {
+            background: var(--glass-panel); border: 1px solid var(--glass-border); border-radius: 20px;
+            padding: 30px; display: flex; align-items: center; gap: 20px; transition: 0.3s;
+        }
+        .stat-card:hover { transform: translateY(-5px); border-color: var(--primary); }
+        .stat-icon { width: 60px; height: 60px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+        .stat-blue { color: var(--primary); background: rgba(14, 165, 233, 0.1); }
+        .stat-green { color: var(--success); background: rgba(16, 185, 129, 0.1); }
+        .stat-purple { color: #818cf8; background: rgba(129, 140, 248, 0.1); }
+        .stat-card h3 { font-size: 0.9rem; color: var(--text-muted); font-weight: 500; }
+        .stat-card p { font-size: 2rem; font-weight: 700; color: var(--text-light); margin-top: 4px; }
+
+        /* Views */
+        .view-section { display: none; }
+        .view-section.active { display: block; }
+
+        .glass-box {
+            background: var(--glass-panel); border: 1px solid var(--glass-border); border-radius: 20px;
+            padding: 30px; margin-bottom: 30px; box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        }
+        .glass-box h2 { font-size: 1.3rem; font-weight: 700; margin-bottom: 25px; display: flex; align-items: center; gap: 12px; }
+        .glass-box h2 i { color: var(--primary); }
+
+        /* Tables */
+        .table-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 600px; }
+        th { text-align: left; padding: 15px; font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid var(--glass-border); }
+        td { padding: 18px 15px; border-bottom: 1px solid rgba(255,255,255,0.03); font-size: 0.95rem; }
+        tr:hover td { background: rgba(255,255,255,0.01); }
+
+        .tag { padding: 4px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; display: inline-block; }
+        .tag-pending { background: rgba(245, 158, 11, 0.1); color: var(--warning); }
+        .tag-approved { background: rgba(16, 185, 129, 0.1); color: var(--success); }
+
+        /* Forms */
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 10px; font-size: 0.9rem; color: var(--text-muted); font-weight: 500; }
+        .form-control { 
+            width: 100%; padding: 12px 16px; background: rgba(2, 6, 23, 0.5); border: 1px solid var(--glass-border); 
+            border-radius: 10px; color: var(--text-light); font-family: inherit; font-size: 1rem; transition: 0.3s;
+        }
+        .form-control:focus { border-color: var(--primary); background: rgba(15, 23, 42, 0.8); outline: none; }
+
+        /* Toasts */
+        #toastContainer { position: fixed; bottom: 40px; right: 40px; z-index: 9999; display: flex; flex-direction: column; gap: 12px; }
+        .toast {
+            background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(15px); border: 1px solid var(--glass-border);
+            border-left: 4px solid var(--primary); color: var(--text-light); padding: 16px 24px; border-radius: 12px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4); display: flex; align-items: center; gap: 15px; min-width: 320px;
+            transform: translateX(150%); transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .toast.show { transform: translateX(0); }
+        .toast.success { border-left-color: var(--success); }
+        .toast.error { border-left-color: var(--danger); }
+        .toast.error i { color: #f87171; }
+        
+        /* Mobile Optimization */
+        @media (max-width: 768px) {
+            .glass-box, .stat-card, .sidebar, .topbar { backdrop-filter: none !important; background: #0f172a !important; }
+            .sidebar { width: 100%; position: relative; border-right: none; border-bottom: 1px solid var(--glass-border); padding: 15px; }
+            .main-content { margin-left: 0; }
+            .form-grid { grid-template-columns: 1fr; }
+            #toastContainer { bottom: 20px; right: 20px; left: 20px; }
+            .toast { min-width: 0; width: 100%; }
+        }
+
+        /* Skeleton */
+        .skeleton { background: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%); background-size: 200% 100%; animation: shimmer 2s infinite; border-radius: 4px; }
+        @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    </style>
+</head>
+<body>
+    <div class="ambient-bg"></div>
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    
+    <!-- ARIA-Live Toast Container -->
+    <div id="toastContainer" aria-live="polite"></div>
+
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fas fa-vote-yea"></i> VoteOnline
+        </div>
+        <nav class="nav-links">
+            <a class="nav-link active" data-target="dashboardView"><i class="fas fa-th-large"></i> Dashboard</a>
+            <a class="nav-link" data-target="requestsView"><i class="fas fa-user-plus"></i> Pending Requests <span id="pendingBadge" class="nav-badge">0</span></a>
+            <a class="nav-link" data-target="candidatesView"><i class="fas fa-user-tie"></i> Candidates</a>
+            <a class="nav-link" data-target="votersView"><i class="fas fa-id-card"></i> Approved Voters</a>
+            <a class="nav-link" data-target="settingsView"><i class="fas fa-cog"></i> Election Settings</a>
+        </nav>
+        <button class="logout-btn" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Logout</button>
+    </aside>
+
+    <main class="main-content">
+        <!-- Dashboard View -->
+        <div id="dashboardView" class="view-section active">
+            <div class="page-header">
+                <h1 class="page-title">Election Intelligence</h1>
+                <div class="header-actions">
+                    <button class="btn btn-outline" id="exportCsvBtn"><i class="fas fa-file-export"></i> Export CSV Results</button>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon stat-blue"><i class="fas fa-users"></i></div>
+                    <div>
+                        <h3>Authorized Voters</h3>
+                        <p id="totalApprovedStat">--</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon stat-green"><i class="fas fa-check-double"></i></div>
+                    <div>
+                        <h3>Total Votes Cast</h3>
+                        <p id="totalVotesStat">--</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon stat-purple"><i class="fas fa-door-open"></i></div>
+                    <div>
+                        <h3>Participation Rate</h3>
+                        <p id="participationStat">0%</p>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 30px;">
+                <div class="glass-box">
+                    <h2><i class="fas fa-chart-donut"></i> Real-time Distribution</h2>
+                    <div style="height: 350px; position: relative;">
+                        <canvas id="resultsChart"></canvas>
+                    </div>
+                </div>
+                <div class="glass-box">
+                    <h2><i class="fas fa-history"></i> Audit Log</h2>
+                    <div id="activityFeed" style="max-height: 350px; overflow-y: auto;">
+                        <p style="color: var(--text-muted); font-size: 0.9rem;">Initializing secure feed...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Requests View -->
+        <div id="requestsView" class="view-section">
+            <div class="page-header">
+                <h1 class="page-title">Voter Approval Queue</h1>
+            </div>
+            <div class="glass-box">
+                <h2>Pending Registrations</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr><th>Full Name</th><th>Voter ID</th><th>Email</th><th>Timestamp</th><th>Actions</th></tr>
+                        </thead>
+                        <tbody id="requestsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Candidates View -->
+        <div id="candidatesView" class="view-section">
+            <div class="page-header">
+                <h1 class="page-title">Manage Candidates</h1>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 30px;">
+                <div class="glass-box">
+                    <h2>Add Candidate</h2>
+                    <form id="addCandidateForm">
+                        <div class="form-group">
+                            <label>Full Name</label>
+                            <input type="text" id="candidateName" class="form-control" placeholder="Election Candidate" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Affiliation / Party</label>
+                            <input type="text" id="candidateParty" class="form-control" placeholder="Political Affiliation" required>
+                        </div>
+                        <div id="candidateFormStatus" style="display:none; margin-bottom: 15px; padding: 10px 14px; border-radius: 8px; font-size: 0.88rem;"></div>
+                        <button type="submit" class="btn btn-primary" id="addCandidateBtn" style="width: 100%;"><i class="fas fa-plus"></i> Add to Ballot</button>
+                    </form>
+                </div>
+                <div class="glass-box">
+                    <h2>Registered Candidates</h2>
+                    <div class="table-container">
+                        <table>
+                            <thead><tr><th>Name</th><th>Party</th><th>Votes</th><th>Actions</th></tr></thead>
+                            <tbody id="candidatesTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Approved Voters View -->
+        <div id="votersView" class="view-section">
+            <div class="page-header">
+                <h1 class="page-title">Authorized Voter Registry</h1>
+            </div>
+            <div class="glass-box">
+                <h2>Voters with Access</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr><th>Name</th><th>Voter ID</th><th>Security Status</th><th>Actions</th></tr>
+                        </thead>
+                        <tbody id="approvedVotersTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings View -->
+        <div id="settingsView" class="view-section">
+            <div class="page-header">
+                <h1 class="page-title">Election Control Settings</h1>
+            </div>
+            <div class="dashboard-layout" style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px;">
+                <div class="glass-box">
+                    <h2><i class="fas fa-calendar-alt"></i> Automated Scheduling</h2>
+                    <form id="scheduleForm">
+                        <div class="form-group">
+                            <label>Poll Opening Time (Local)</label>
+                            <input type="datetime-local" id="pollStart" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Poll Closing Time (Local)</label>
+                            <input type="datetime-local" id="pollEnd" class="form-control" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width: 100%;"><i class="fas fa-save"></i> Synchronize Schedule</button>
+                    </form>
+                    <p style="margin-top: 20px; font-size: 0.85rem; color: var(--text-muted);">
+                        <i class="fas fa-info-circle"></i> The system uses synchronized server time to enforce these limits regardless of voter device settings.
+                    </p>
+                </div>
+                <div class="glass-box">
+                    <h2><i class="fas fa-emergency"></i> Emergency Override</h2>
+                    <p style="color: var(--text-muted); margin-bottom: 25px;">Force open or close the polls regardless of the automated schedule.</p>
+                    <div style="display: flex; flex-direction: column; gap: 15px;">
+                        <button id="forceToggleBtn" class="btn btn-warning" style="width: 100%;"></button>
+                        <p id="currentStatusCard" style="text-align: center; font-weight: 600;"></p>
+                        <hr style="border-color: var(--glass-border); margin: 10px 0;">
+                        
+                        <button id="archiveElectionBtn" class="btn btn-success" style="width: 100%;">
+                            <i class="fas fa-box-archive"></i> Archive & Reset Election
+                        </button>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); text-align: center;">
+                            <i class="fas fa-info-circle"></i> Saves current results to history, clears candidates, and starts a fresh election.
+                        </p>
+
+                        <button id="resetBoothBtn" class="btn btn-danger" style="width: 100%;">
+                            <i class="fas fa-rotate-right"></i> Reset Booth (No Archive)
+                        </button>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); text-align: center;">
+                            <i class="fas fa-info-circle"></i> Starts a completely new voting session. All voters can vote again and candidate tallies are zeroed. <strong>Note: The current votes will NOT be archived in the history.</strong>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script type="module">
+        import { db, auth, API_BASE_URL } from './firebase-config.js';
+        import { 
+            collection, onSnapshot, doc, getDoc, getDocs, updateDoc, deleteDoc, addDoc, setDoc, query, where, orderBy, limit, runTransaction, writeBatch
+        } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+
+        // (commitVoterResetBatch removed: backend now handles this)
+        // --- TOAST UTILITY ---
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            const icon = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-triangle';
+            toast.innerHTML = `<i class="fas ${icon}"></i> <span>${message}</span>`;
+            container.appendChild(toast);
+            requestAnimationFrame(() => requestAnimationFrame(() => toast.classList.add('show')));
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 400);
+            }, 5000);
+        }
+
+        // --- GENERATE SECURE PASSWORD ---
+        function generatePassword() {
+            const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // Removed ambiguous chars (0,1,I,O)
+            let pass = "";
+            for(let i=0; i<8; i++) pass += chars.charAt(Math.floor(Math.random() * chars.length));
+            return pass;
+        }
+
+        // --- NAVIGATION ---
+        const links = document.querySelectorAll('.nav-link');
+        const sections = document.querySelectorAll('.view-section');
+        links.forEach(link => {
+            link.addEventListener('click', () => {
+                const target = link.getAttribute('data-target');
+                links.forEach(l => l.classList.remove('active'));
+                sections.forEach(s => s.classList.remove('active'));
+                link.classList.add('active');
+                document.getElementById(target).classList.add('active');
+            });
+        });
+
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            sessionStorage.clear();
+            window.location.replace('admin-login.html');
+        });
+
+        // --- REAL-TIME LISTENERS (SINGLETONS) ---
+        let candidates = [];
+        let voterStats = { approved: 0, voted: 0 };
+        let resultsChart = null;
+        let adminCurrentElectionId = null;
+
+        // Real-time listener for current election session ID.
+        // Using onSnapshot (not a one-shot getDoc) ensures adminCurrentElectionId
+        // stays accurate if any admin tab calls Reset Booth or Archive Election.
+        // This matters for removeVoter(), which builds vote doc IDs from this value.
+        onSnapshot(doc(db, 'election_metadata', 'current'), (snap) => {
+            if (snap.exists()) {
+                adminCurrentElectionId = snap.data().current_election_id;
+            }
+        });
+
+        // 1. Candidate Listener
+        onSnapshot(collection(db, 'candidates'), (snap) => {
+            candidates = snap.docs.map(d => ({id: d.id, ...d.data()}));
+            const tbody = document.getElementById('candidatesTableBody');
+            tbody.innerHTML = '';
+            
+            const labels = [], dataPoints = [], colors = [];
+            
+            candidates.forEach(c => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td><strong>${c.name}</strong></td><td>${c.party}</td><td>${c.votes || 0}</td>
+                <td><button class="btn btn-sm btn-danger delete-cand" data-id="${c.id}"><i class="fas fa-trash"></i></button></td>`;
+                tbody.appendChild(tr);
+
+                labels.push(c.name);
+                dataPoints.push(c.votes || 0);
+                colors.push(`hsl(${Math.random() * 360}, 70%, 55%)`);
+            });
+
+            document.getElementById('totalVotesStat').textContent = dataPoints.reduce((a,b) => a+b, 0);
+            updateChart(labels, dataPoints, colors);
+            
+            // Delete Listener
+            document.querySelectorAll('.delete-cand').forEach(b => b.onclick = () => deleteDoc(doc(db, 'candidates', b.dataset.id)));
+        });
+
+        // 2. Voter Requests & Approved Registry
+        onSnapshot(collection(db, 'voters'), (snap) => {
+            const reqTbody = document.getElementById('requestsTableBody');
+            const appTbody = document.getElementById('approvedVotersTableBody');
+            const badge = document.getElementById('pendingBadge');
+            
+            reqTbody.innerHTML = '';
+            appTbody.innerHTML = '';
+            let pendingCount = 0;
+            let approvedCount = 0;
+            let votedCount = 0;
+
+            snap.forEach(d => {
+                const v = d.data();
+                const id = d.id;
+
+                if (!v.isApproved) {
+                    pendingCount++;
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `<td>${v.fullName}</td><td><code>${v.voterId}</code></td>
+                    <td><span style="color:var(--text-muted);font-size:0.85rem;">${v.email || '<i>not provided</i>'}</span></td>
+                    <td>${new Date(v.createdAt).toLocaleString()}</td>
+                    <td><button class="btn btn-sm btn-success approve-btn" data-id="${id}" data-name="${v.fullName}" data-email="${v.email || ''}"><i class="fas fa-check"></i> Approve</button></td>`;
+                    reqTbody.appendChild(tr);
+                } else {
+                    approvedCount++;
+                    if(v.hasVoted) votedCount++;
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `<td>${v.fullName}</td><td><code>${v.voterId}</code></td>
+                    <td>${v.hasVoted ? '<span class="tag tag-approved">VOTED</span>' : '<span class="tag tag-pending">WAITING</span>'}</td>
+                    <td style="display: flex; gap: 8px;">
+                        <button class="btn btn-sm btn-outline copy-pass" data-pass="${v.password}"><i class="fas fa-key"></i> Pass</button>
+                        <button class="btn btn-sm btn-danger remove-voter" data-id="${id}" data-name="${v.fullName}" data-voted="${v.hasVoted || false}" data-votedfor="${v.votedForId || ''}"><i class="fas fa-trash"></i></button>
+                    </td>`;
+                    appTbody.appendChild(tr);
+                }
+            });
+
+            badge.innerText = pendingCount;
+            badge.style.display = pendingCount > 0 ? 'block' : 'none';
+            document.getElementById('totalApprovedStat').textContent = approvedCount;
+            document.getElementById('participationStat').textContent = approvedCount > 0 ? Math.round((votedCount/approvedCount)*100) + '%' : '0%';
+
+            // Action Listeners
+            document.querySelectorAll('.approve-btn').forEach(b => b.onclick = () => approveVoter(b.dataset.id, b.dataset.name, b.dataset.email));
+            document.querySelectorAll('.copy-pass').forEach(b => b.onclick = () => {
+                navigator.clipboard.writeText(b.dataset.pass);
+                showToast("Password copied to clipboard!");
+            });
+            document.querySelectorAll('.remove-voter').forEach(b => b.onclick = () => removeVoter(b.dataset.id, b.dataset.name, b.dataset.voted === 'true', b.dataset.votedfor));
+        });
+
+        async function approveVoter(docId, name, email) {
+            try {
+                showToast(`⏳ Approving ${name} and generating secure credentials...`, 'success');
+                const response = await fetch(`${API_BASE_URL}/approve-voter`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ docId, name, email })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showToast(`✅ Approved ${name}. Secure email dispatched.`, 'success');
+                } else {
+                    console.error("Backend Error:", data);
+                    showToast(`⚠️ Error approving ${name}: ${data.error || 'Unknown error'}`, 'error');
+                }
+            } catch (err) {
+                console.error('Network/Server error:', err);
+                showToast(`❌ Failed to connect to secure server for ${name}. Is the backend running?`, 'error');
+            }
+        }
+
+        async function removeVoter(docId, name, hasVoted, votedForId) {
+            if (!confirm(`Remove voter "${name}"? ${hasVoted ? 'Their vote will also be revoked from the candidate tally.' : ''}`)) return;
+            try {
+                if (hasVoted && votedForId) {
+                    await runTransaction(db, async (tx) => {
+                        const candidateRef = doc(db, 'candidates', votedForId);
+                        const candSnap = await tx.get(candidateRef);
+                        if (candSnap.exists()) {
+                            const currentVotes = candSnap.data().votes || 0;
+                            tx.update(candidateRef, { votes: Math.max(0, currentVotes - 1) });
+                        }
+                        tx.delete(doc(db, 'voters', docId));
+                        // Also remove the vote record from the 'votes' collection
+                        if (adminCurrentElectionId) {
+                            tx.delete(doc(db, 'votes', `${docId}_${adminCurrentElectionId}`));
+                        }
+                    });
+                } else {
+                    await deleteDoc(doc(db, 'voters', docId));
+                }
+                showToast(`Voter ${name} removed successfully.`);
+            } catch (err) {
+                showToast(`Failed to remove voter: ${err}`, 'error');
+            }
+        }
+
+        // 3. Election Settings & Schedule
+        const settleRef = doc(db, 'settings', 'election');
+        let globalElectionData = null;
+
+        onSnapshot(settleRef, (snap) => {
+            if (!snap.exists()) {
+                setDoc(settleRef, { isOpen: false, start: '', end: '' });
+                return;
+            }
+            globalElectionData = snap.data();
+            const startInput = document.getElementById('pollStart');
+            const endInput = document.getElementById('pollEnd');
+            const forceBtn = document.getElementById('forceToggleBtn');
+            const statusCard = document.getElementById('currentStatusCard');
+
+            startInput.value = globalElectionData.start || '';
+            endInput.value = globalElectionData.end || '';
+
+            if (globalElectionData.isOpen) {
+                forceBtn.innerText = "🚨 Emergency Lockdown";
+                forceBtn.className = "btn btn-danger";
+                statusCard.innerHTML = `<span style="color: var(--success);"><i class="fas fa-unlock"></i> SYSTEM OPEN</span>`;
+            } else {
+                forceBtn.innerText = "🔓 Immediate Opening";
+                forceBtn.className = "btn btn-success";
+                statusCard.innerHTML = `<span style="color: var(--danger);"><i class="fas fa-lock"></i> SYSTEM LOCKED</span>`;
+            }
+        });
+
+        document.getElementById('scheduleForm').onsubmit = async (e) => {
+            e.preventDefault();
+            await updateDoc(settleRef, {
+                start: document.getElementById('pollStart').value,
+                end: document.getElementById('pollEnd').value
+            });
+            showToast("Schedule synchronized with server time.");
+        };
+
+        document.getElementById('forceToggleBtn').onclick = async () => {
+            await updateDoc(settleRef, { isOpen: !globalElectionData.isOpen });
+            showToast(`Polls manually ${!globalElectionData.isOpen ? 'opened' : 'closed'}.`);
+        };
+
+        // --- RESET VOTING BOOTH ---
+        document.getElementById('resetBoothBtn').onclick = async () => {
+            if (!confirm(
+                'Reset the Voting Booth?\n\n' +
+                'This will:\n' +
+                '  • Generate a new Election Session ID\n' +
+                '  • Reset all candidate tallies back to 0\n' +
+                '  • Allow ALL approved voters to cast a ballot again\n\n' +
+                'IMPORTANT: The current votes will NOT be saved to history! Use "Archive & Reset Election" above if you want to keep a record.'
+            )) return;
+
+            try {
+                showToast('Resetting booth on server, please wait...', 'success');
+                const idToken = await auth.currentUser.getIdToken();
+                const response = await fetch(`${API_BASE_URL}/reset-booth`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${idToken}` }
+                });
+                
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || "Server failed to reset booth");
+                
+                adminCurrentElectionId = data.newElectionId;
+
+                showToast(`✅ Voting booth reset. New session active — tallies are back to 0.`, 'success');
+            } catch (err) {
+                showToast(`Failed to reset booth: ${err}`, 'error');
+            }
+        };
+
+        // 4. Activity Feed — reads from 'votes' collection for proper per-vote audit trail
+        onSnapshot(query(collection(db, 'votes'), orderBy('timestamp', 'desc'), limit(15)), (snap) => {
+            const feed = document.getElementById('activityFeed');
+            feed.innerHTML = '';
+            if (snap.empty) {
+                feed.innerHTML = '<p style="color: var(--text-muted); font-size: 0.9rem;">No voting activity detected yet.</p>';
+                return;
+            }
+            snap.forEach(d => {
+                const v = d.data();
+                const div = document.createElement('div');
+                div.style.cssText = 'padding:12px 0; border-bottom:1px solid rgba(255,255,255,0.03);';
+                div.innerHTML = `<div style="display:flex; justify-content:space-between;">
+                    <span style="font-weight:600; color:var(--primary);">Voter ${v.voterId}</span>
+                    <span style="font-size:0.75rem; color:var(--text-muted);">${new Date(v.timestamp).toLocaleTimeString()}</span>
+                </div><div style="font-size:0.85rem; color:var(--success);"><i class="fas fa-check-circle"></i> Securely cast ballot</div>`;
+                feed.appendChild(div);
+            });
+        });
+
+        // 5. Candidate Management
+        document.getElementById('addCandidateForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('candidateName').value.trim();
+            const party = document.getElementById('candidateParty').value.trim();
+            const btn = document.getElementById('addCandidateBtn');
+            const statusEl = document.getElementById('candidateFormStatus');
+
+            if (!name || !party) return;
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Adding...';
+            statusEl.style.display = 'none';
+
+            try {
+                await addDoc(collection(db, 'candidates'), { name, party, votes: 0 });
+                e.target.reset();
+                showToast(`Candidate ${name} added to ballot.`);
+                statusEl.style.display = 'none';
+            } catch (err) {
+                console.error('Add candidate failed:', err);
+                // Surface a clear message — most common cause is Firestore rules blocking the write
+                const isPermissionError = err.code === 'permission-denied' || (err.message && err.message.includes('permission'));
+                const msg = isPermissionError
+                    ? '⚠️ Permission denied. Your Firestore rules are blocking this write. Make sure the <code>candidates</code> collection allows unauthenticated writes, or deploy updated rules.'
+                    : `❌ Failed to add candidate: ${err.message || err}`;
+                statusEl.innerHTML = msg;
+                statusEl.style.display = 'block';
+                statusEl.style.background = 'rgba(239, 68, 68, 0.1)';
+                statusEl.style.color = 'var(--danger)';
+                statusEl.style.border = '1px solid rgba(239, 68, 68, 0.2)';
+                showToast(`Failed to add candidate: ${err.code || err.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-plus"></i> Add to Ballot';
+            }
+        };
+
+        // 6. Archive Election
+        document.getElementById('archiveElectionBtn').onclick = async () => {
+            if (candidates.length === 0) return showToast('No candidates to archive.', 'error');
+            if (!confirm('Archive the current election results and remove all candidates?\n\nThis will:\n• Save current results to Election History\n• Delete all current candidates\n• Rotate Election Session ID (all voters can vote again)\n\nVoter accounts will NOT be removed.')) return;
+
+            const electionName = prompt('Enter a name for this election record (optional):', '') || 'Election ' + new Date().toLocaleDateString();
+
+            try {
+                showToast('Archiving election on server, please wait...', 'success');
+                const idToken = await auth.currentUser.getIdToken();
+                const response = await fetch(`${API_BASE_URL}/archive-election`, {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${idToken}` 
+                    },
+                    body: JSON.stringify({ electionName })
+                });
+                
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || "Server failed to archive election");
+                
+                adminCurrentElectionId = data.newElectionId;
+
+                showToast(`Election "${electionName}" archived. New session active — voters may vote again.`);
+            } catch (err) {
+                showToast(`Failed to archive: ${err}`, 'error');
+            }
+        };
+
+        // --- DASHBOARD CHARTS & EXPORTS ---
+        function updateChart(labels, data, colors) {
+            const ctx = document.getElementById('resultsChart').getContext('2d');
+            if (resultsChart) {
+                resultsChart.data.labels = labels;
+                resultsChart.data.datasets[0].data = data;
+                resultsChart.update();
+            } else {
+                resultsChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0 }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: '#94a3b8', padding: 20 } } }, cutout: '70%'}
+                });
+            }
+        }
+
+        document.getElementById('exportCsvBtn').onclick = () => {
+            if (candidates.length === 0) return showToast("No candidate data to export", "error");
+            let csv = "Candidate Name,Party,Total Votes\n";
+            candidates.forEach(c => {
+                // RFC-Compliant Encapsulation
+                const name = `"${c.name.replace(/"/g, '""')}"`;
+                const party = `"${c.party.replace(/"/g, '""')}"`;
+                csv += `${name},${party},${c.votes || 0}\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.setAttribute('href', url);
+            a.setAttribute('download', `Election_Results_${new Date().toISOString().split('T')[0]}.csv`);
+            a.click();
+            showToast("Election data exported successfully.");
+        };
+    </script>
+</body>
+</html>

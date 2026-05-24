@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - VoteOnline</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Poppins:wght@400;500&family=Inter:wght@400;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+    <!-- Backend API Integration -->
+
+    <!-- GSAP for animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #020617;
+            --glass-bg: rgba(15, 23, 42, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --primary: #0ea5e9;
+            --secondary: #6366f1;
+            --primary-hover: #0284c7;
+            --text-light: #f8fafc;
+            --text-muted: #94a3b8;
+            --danger: #ef4444;
+            --success: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        h1, h2, h3, h4, h5, h6 { font-family: 'Outfit', sans-serif; font-weight: 700; letter-spacing: -0.02em; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #020617 0%, #0f172a 100%);
+            color: var(--text-light);
+            line-height: 1.6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Abstract Background Blobs */
+        .blob {
+            position: absolute;
+            filter: blur(80px);
+            z-index: -1;
+            opacity: 0.4;
+            border-radius: 50%;
+        }
+
+        .blob-1 {
+            width: 400px;
+            height: 400px;
+            background: #0ea5e9;
+            top: -100px;
+            left: -100px;
+        }
+
+        .blob-2 {
+            width: 350px;
+            height: 350px;
+            background: #6366f1;
+            bottom: -50px;
+            right: -50px;
+        }
+
+        .login-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 20px;
+            background: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .header-logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            text-decoration: none;
+        }
+
+        .header-logo i {
+            margin-right: 10px;
+            color: var(--primary);
+        }
+
+        .home-link {
+            display: flex;
+            align-items: center;
+            color: var(--text-light);
+            font-weight: 500;
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+
+        .home-link:hover {
+            color: var(--primary);
+        }
+
+        .home-link i {
+            margin-right: 5px;
+        }
+
+        .login-container {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            width: 100%;
+            max-width: 450px;
+            padding: 40px;
+            text-align: center;
+            margin-top: 80px;
+            /* Hidden initially for GSAP */
+            opacity: 0;
+            transform: translateY(30px);
+        }
+
+        .login-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.8rem;
+            margin-bottom: 1.5rem;
+            color: var(--text-light);
+            font-weight: 700;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 15px;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            font-size: 1rem;
+            color: var(--text-light);
+            transition: all 0.3s ease;
+        }
+
+        .form-control::placeholder {
+            color: #475569;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.2);
+            outline: none;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 14px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-family: 'Outfit', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+            box-shadow: 0 4px 14px rgba(14, 165, 233, 0.4);
+        }
+
+        .login-btn:hover {
+            background: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 0 15px rgba(14, 165, 233, 0.4);
+        }
+
+        .login-btn:disabled {
+            background: #334155;
+            color: var(--text-muted);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .error-message {
+            color: #f87171;
+            margin-top: 10px;
+            padding: 8px;
+            font-size: 0.9rem;
+            display: none;
+            text-align: center;
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 8px;
+        }
+
+        .success-message {
+            color: #34d399;
+            margin-top: 10px;
+            padding: 8px;
+            font-size: 0.9rem;
+            display: none;
+            text-align: center;
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 8px;
+        }
+
+        /* Mobile Optimization */
+        @media (max-width: 768px) {
+            .blob { display: none !important; }
+            .login-header { backdrop-filter: none; background: #0f172a; border-bottom: 1px solid #1e293b; }
+            .login-container { backdrop-filter: none; background: #0f172a; border: 1px solid #1e293b; box-shadow: none; margin-top: 60px; padding: 25px 20px; }
+        }
+
+        .password-input-container {
+            position: relative;
+        }
+
+        .toggle-password {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: var(--text-muted);
+            z-index: 2;
+            transition: color 0.3s ease;
+        }
+
+        .toggle-password:hover {
+            color: var(--text-light);
+        }
+
+        /* Verification Step Styles */
+        .verification-step {
+            display: none;
+        }
+
+        .verification-step.active {
+            display: block;
+        }
+
+        .verification-code-container {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 15px;
+            margin-bottom: 20px;
+        }
+
+        .verification-code-input {
+            width: 50px;
+            height: 55px;
+            text-align: center;
+            font-size: 1.5rem;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-light);
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .verification-code-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.2);
+            outline: none;
+        }
+
+        .verification-code-input.filled {
+            border-color: var(--success);
+            background-color: rgba(16, 185, 129, 0.1);
+        }
+
+        .resend-code {
+            color: var(--primary);
+            background: none;
+            border: none;
+            font-size: 0.9rem;
+            cursor: pointer;
+            margin-top: 15px;
+            font-weight: 500;
+        }
+
+        .resend-code:hover {
+            text-decoration: underline;
+        }
+
+        .resend-code:disabled {
+            color: var(--text-muted);
+            cursor: not-allowed;
+            text-decoration: none;
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .step {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .step.active {
+            background: var(--primary);
+            transform: scale(1.3);
+            box-shadow: 0 0 10px var(--primary);
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            opacity: 0;
+            transform: scale(0.9);
+        }
+
+        .modal-icon {
+            font-size: 56px;
+            color: var(--success);
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(16, 185, 129, 0.5);
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            color: var(--text-light);
+            font-weight: 600;
+        }
+
+        .modal-message {
+            color: var(--text-muted);
+            margin-bottom: 25px;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Background Abstract Shapes -->
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+
+    <header class="login-header">
+        <a href="index.html" class="header-logo">
+            <i class="fas fa-vote-yea"></i> VoteOnline
+        </a>
+        <a href="index.html" class="home-link">
+            <i class="fas fa-home"></i> Home
+        </a>
+    </header>
+
+    <div class="login-container" id="loginFormContainer">
+        <h1 class="login-title">Admin Login</h1>
+
+        <!-- Step Indicator -->
+        <div class="step-indicator">
+            <div class="step active" id="step1"></div>
+            <div class="step" id="step2"></div>
+        </div>
+
+        <!-- Step 1: Username/Password -->
+        <div class="verification-step active" id="step1Form">
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="loginUsername">Admin Username</label>
+                    <input type="text" id="loginUsername" class="form-control" autocomplete="off" required>
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">Password</label>
+                    <div class="password-input-container">
+                        <input type="password" id="loginPassword" class="form-control" required>
+                        <i class="fas fa-eye-slash toggle-password" aria-hidden="true"></i>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="loginEmail">Email Address (For 2FA OTP)</label>
+                    <input type="email" id="loginEmail" name="to_email" class="form-control" autocomplete="off" required
+                        placeholder="Enter admin email">
+                </div>
+
+                
+                <div class="error-message" id="errorMessage" aria-live="polite">
+                    Invalid credentials
+                </div>
+                <button type="submit" class="login-btn" id="loginBtn">Continue to Verification</button>
+            </form>
+        </div>
+
+        <!-- Step 2: Email Verification -->
+        <div class="verification-step" id="step2Form">
+            <div class="form-group">
+                <label style="text-align: center; color: var(--text-light);">Enter the 6-digit OTP sent to:</label>
+                <p id="emailDisplay"
+                    style="color: var(--primary); font-weight: 500; margin: 10px 0; text-align: center;"></p>
+            </div>
+            <div class="verification-code-container">
+                <input type="text" class="verification-code-input" maxlength="1" data-index="1">
+                <input type="text" class="verification-code-input" maxlength="1" data-index="2">
+                <input type="text" class="verification-code-input" maxlength="1" data-index="3">
+                <input type="text" class="verification-code-input" maxlength="1" data-index="4">
+                <input type="text" class="verification-code-input" maxlength="1" data-index="5">
+                <input type="text" class="verification-code-input" maxlength="1" data-index="6">
+            </div>
+            <div class="success-message" id="verificationSuccess" aria-live="polite">
+                ✓ Code verified successfully!
+            </div>
+            <div class="error-message" id="verificationError" aria-live="polite">
+                Invalid verification code
+            </div>
+            <button type="button" class="login-btn" id="verifyBtn" disabled>Verify Login</button>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top: 15px;">
+                <button type="button" class="resend-code" id="backBtn"
+                    style="color: var(--text-muted); margin-top:0;">&larr; Back</button>
+                <div>
+                    <button type="button" class="resend-code" id="resendCodeBtn" style="margin-top:0;">Resend
+                        OTP</button>
+                    <span id="countdown" style="color: var(--text-muted); font-size: 0.85rem; margin-left: 5px;"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Verification Success Modal -->
+    <div class="modal" id="successModal">
+        <div class="modal-content" id="modalContent">
+            <div class="modal-icon">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <h2 class="modal-title">Authentication Successful!</h2>
+            <p class="modal-message">Your identity has been verified securely. Redirecting to the admin dashboard...</p>
+            <button class="login-btn" id="redirectBtn">Go to Panel</button>
+        </div>
+    </div>
+
+    <script type="module">
+        // Import Firestore instances and query functions from our config
+        import { db, auth, API_BASE_URL } from './firebase-config.js';
+        import { collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+        import { signInWithCustomToken } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-auth.js";
+
+        // Initial GSAP entrace animation with matchMedia
+        let mm = gsap.matchMedia();
+        mm.add("(min-width: 768px)", () => {
+            gsap.to("#loginFormContainer", {
+                opacity: 1,
+                y: 0,
+                duration: 0.8,
+                ease: "power3.out"
+            });
+        });
+        mm.add("(max-width: 767px)", () => {
+            gsap.to("#loginFormContainer", {
+                opacity: 1,
+                y: 0,
+                duration: 0.4,
+                ease: "power2.out"
+            });
+        });
+
+        // DOM Elements
+        const loginForm = document.getElementById('loginForm');
+        const step1Form = document.getElementById('step1Form');
+        const step2Form = document.getElementById('step2Form');
+        const errorMessage = document.getElementById('errorMessage');
+        const verificationError = document.getElementById('verificationError');
+        const verificationSuccess = document.getElementById('verificationSuccess');
+        const emailDisplay = document.getElementById('emailDisplay');
+        const verifyBtn = document.getElementById('verifyBtn');
+        const resendCodeBtn = document.getElementById('resendCodeBtn');
+        const backBtn = document.getElementById('backBtn');
+        const successModal = document.getElementById('successModal');
+        const modalContent = document.getElementById('modalContent');
+        const redirectBtn = document.getElementById('redirectBtn');
+        const loginBtn = document.getElementById('loginBtn');
+        const countdownElement = document.getElementById('countdown');
+
+        // State
+        let currentStep = 1;
+        let verificationCode = '';
+        let userEmail = '';
+        let userPassword = '';
+        let countdownInterval;
+        let canResend = false;
+        let countdownSeconds = 60;
+
+        // Password toggle functionality
+        document.querySelector('.toggle-password').addEventListener('click', function () {
+            const input = this.previousElementSibling;
+            const isPassword = input.type === 'password';
+            input.type = isPassword ? 'text' : 'password';
+            this.classList.toggle('fa-eye-slash');
+            this.classList.toggle('fa-eye');
+        });
+
+        // Step 1: Login Form Submission
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            const loginBtn = document.getElementById('loginBtn');
+
+            try {
+                loginBtn.disabled = true;
+                loginBtn.textContent = "Verifying...";
+                
+                // 1. Call backend to verify credentials and send OTP
+                await sendVerificationCode(email, password);
+                
+                // 2. If successful, prepare the 2nd step
+                userEmail = email;
+                userPassword = password;
+                document.getElementById('emailDisplay').textContent = maskEmail(email);
+                
+                // 3. Switch visibility
+                gsap.to(step1Form, { opacity: 0, x: -30, duration: 0.3, onComplete: () => {
+                    step1Form.style.display = 'none';
+                    step2Form.style.display = 'block';
+                    currentStep = 2;
+                    updateStepIndicator();
+                    gsap.fromTo(step2Form, { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.3 });
+                }});
+                
+            } catch (error) {
+                loginBtn.disabled = false;
+                loginBtn.textContent = "Continue to Verification";
+                showError("Invalid email or password.");
+            }
+        });
+
+
+
+
+        // Step 2: Code Inputs
+        const codeInputs = document.querySelectorAll('.verification-code-input');
+
+        codeInputs.forEach((input, index) => {
+            input.addEventListener('input', (e) => {
+                const value = e.target.value;
+                if (!/^\d*$/.test(value)) {
+                    e.target.value = '';
+                    return;
+                }
+                if (value && index < codeInputs.length - 1) {
+                    codeInputs[index + 1].focus();
+                }
+                updateVerificationUI();
+            });
+
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace' && !input.value && index > 0) {
+                    codeInputs[index - 1].focus();
+                }
+            });
+
+            input.addEventListener('paste', (e) => {
+                e.preventDefault();
+                const pastedData = e.clipboardData.getData('text').trim();
+
+                if (/^\d{6}$/.test(pastedData)) {
+                    codeInputs.forEach((input, idx) => {
+                        input.value = pastedData[idx] || '';
+                        input.classList.toggle('filled', input.value !== '');
+                    });
+                    codeInputs[5].focus();
+                    updateVerificationUI();
+                }
+            });
+        });
+
+        function updateVerificationUI() {
+            const codeArray = Array.from(codeInputs).map(input => input.value);
+            const isComplete = codeArray.every(val => val !== '');
+
+            codeInputs.forEach(input => {
+                input.classList.toggle('filled', input.value !== '');
+            });
+
+            verifyBtn.disabled = !isComplete;
+            verificationError.style.display = 'none';
+        }
+
+        // Verify OTP
+        verifyBtn.addEventListener('click', async () => {
+            const enteredCode = Array.from(codeInputs).map(input => input.value).join('');
+            verifyBtn.disabled = true;
+            verifyBtn.textContent = 'Verifying...';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/verify-otp`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: userEmail, otp: enteredCode })
+                });
+                
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Authenticate the browser session using the backend-minted custom token
+                    await signInWithCustomToken(auth, data.customToken);
+
+                    verificationSuccess.style.display = 'block';
+                    verificationError.style.display = 'none';
+
+                    // Establish Secure Session Token
+                    const sessionToken = crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36);
+                    sessionStorage.setItem('adminSessionToken', sessionToken);
+                    sessionStorage.setItem('adminSessionTime', Date.now());
+
+                    setTimeout(() => {
+                        showSuccessModal();
+                    }, 500);
+                } else {
+                    throw new Error(data.error || "Invalid verification code");
+                }
+            } catch (err) {
+                verificationError.textContent = err.message || "Invalid verification code";
+                verificationError.style.display = 'block';
+                verifyBtn.disabled = false;
+                verifyBtn.textContent = 'Verify Login';
+
+                // Shake error animation
+                gsap.fromTo(verificationError,
+                    { x: -5 },
+                    { x: 5, clearProps: "x", repeat: 5, yoyo: true, duration: 0.05 }
+                );
+            }
+        });
+
+        // Resend
+        resendCodeBtn.addEventListener('click', async () => {
+            if (!canResend) return;
+            try {
+                await sendVerificationCode(userEmail, userPassword);
+                startCountdown();
+            } catch(e) {
+                console.error("Resend failed");
+            }
+        });
+
+        // Back
+        backBtn.addEventListener('click', () => {
+            gsap.to(step2Form, {
+                opacity: 0, x: 30, duration: 0.3, ease: "power2.in", onComplete: () => {
+                    step2Form.style.display = 'none';
+                    step1Form.style.display = 'block';
+                    currentStep = 1;
+                    updateStepIndicator();
+
+                    document.getElementById('loginEmail').value = '';
+                    errorMessage.style.display = 'none';
+                    clearInterval(countdownInterval);
+                    countdownElement.textContent = '';
+
+                    gsap.fromTo(step1Form, { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.3, ease: "power2.out" });
+                }
+            });
+        });
+
+        // Redirect
+        redirectBtn.addEventListener('click', () => {
+            window.location.href = 'admin-panel.html';
+        });
+
+        function updateStepIndicator() {
+            document.getElementById('step1').className = `step ${currentStep === 1 ? 'active' : ''}`;
+            document.getElementById('step2').className = `step ${currentStep === 2 ? 'active' : ''}`;
+        }
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.style.display = 'block';
+            gsap.fromTo(errorMessage,
+                { x: -5 },
+                { x: 5, clearProps: "x", repeat: 5, yoyo: true, duration: 0.05 }
+            );
+        }
+
+        // Backend OTP Execution logic
+        async function sendVerificationCode(email, password) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/send-otp`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: email, password: password })
+                });
+                
+                if (!response.ok) {
+                    throw new Error("Invalid credentials or backend error");
+                }
+            } catch (err) {
+                console.error("Error communicating with backend OTP service:", err);
+                throw err;
+            }
+
+            // Reset UI states
+            canResend = false;
+            countdownSeconds = 60;
+            resendCodeBtn.disabled = true;
+
+            codeInputs.forEach(input => {
+                input.value = '';
+                input.classList.remove('filled');
+            });
+            updateVerificationUI();
+
+            verificationSuccess.style.display = 'none';
+            verificationError.style.display = 'none';
+            startCountdown();
+        }
+
+
+        function startCountdown() {
+            clearInterval(countdownInterval);
+            countdownInterval = setInterval(() => {
+                countdownSeconds--;
+                if (countdownSeconds > 0) {
+                    countdownElement.textContent = `in ${countdownSeconds}s`;
+                } else {
+                    canResend = true;
+                    resendCodeBtn.disabled = false;
+                    countdownElement.textContent = '';
+                    clearInterval(countdownInterval);
+                }
+            }, 1000);
+        }
+
+        function maskEmail(email) {
+            const [local, domain] = email.split('@');
+            const maskedLocal = local.length > 2
+                ? local.substring(0, 2) + '*'.repeat(local.length - 2)
+                : local;
+            return `${maskedLocal}@${domain}`;
+        }
+
+        function showSuccessModal() {
+            successModal.style.display = 'flex';
+            gsap.to(modalContent, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.7)" });
+
+            setTimeout(() => {
+                window.location.href = 'admin-panel.html';
+            }, 5000);
+        }
+    </script>
+</body>
+
+</html>

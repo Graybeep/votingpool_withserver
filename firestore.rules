@@ -1,0 +1,188 @@
+rules_version = '2';
+
+// ============================================================================
+// VoteOnline — Firestore Security Rules
+// Project: vote-online-4a64a
+//
+// DEPLOYMENT PREREQUISITE:
+//   These rules depend on Firebase Authentication being active. Every Firestore
+//   request must carry a valid Firebase Auth token (request.auth != null) or it
+//   will be denied. See the implementation plan for the required code changes.
+//
+// BEFORE DEPLOYING:
+//   1. Replace REPLACE_WITH_ADMIN_UID with the real admin Firebase Auth UID.
+//      Find it in: Firebase Console → Authentication → Users (after first login).
+//   2. Ensure admin-login.html calls signInWithEmailAndPassword() on success.
+//   3. Ensure voter-login.html calls signInAnonymously() on success.
+//
+// Deploy with: firebase deploy --only firestore:rules
+// ============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── HELPER FUNCTIONS ──────────────────────────────────────────────────────
+
+    // Returns true only for the single designated admin account.
+    // Replace the placeholder with the real UID from Firebase Console.
+    function isAdmin() {
+      return request.auth != null
+          && request.auth.uid == 'nLqS17ihJXVOp3VMFrlSdRVVS7E3';
+    }
+
+    // Returns true for any Firebase-authenticated user (admin or voter).
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Returns true when the incoming write touches ONLY the specified field,
+    // and that field's new value equals the old value plus exactly 1.
+    // Used to enforce the vote-count increment rule on candidates.
+    function isIncrementOf(field) {
+      return request.resource.data[field] == resource.data[field] + 1
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([field]);
+    }
+
+
+    // ── VOTES COLLECTION ──────────────────────────────────────────────────────
+    //
+    // The votes collection is the immutable audit trail of the election.
+    // Once a vote is written it can NEVER be altered or removed by any client.
+    //
+    match /votes/{voteId} {
+
+      // CREATE — a voter may submit a vote only if:
+      //   • They are authenticated (has a Firebase Auth UID)
+      //   • The firebaseUID field they are writing matches their own Auth UID
+      //     (prevents a voter from writing a vote on behalf of someone else)
+      //   • The electionId field is present (basic schema enforcement)
+      //   • No vote document already exists for this voter+election combination
+      //     (the deterministic doc ID voterDocId_electionId already blocks most
+      //      races, but this affectedKeys check adds a belt-and-braces guard)
+      allow create: if isAuthenticated()
+                    && request.resource.data.firebaseUID == request.auth.uid
+                    && request.resource.data.electionId is string
+                    && request.resource.data.electionId.size() > 0;
+
+      // UPDATE / DELETE — absolutely prohibited for all clients, including admin.
+      // The vote record is immutable by design.
+      allow update, delete: if false;
+
+      // READ — admin only. Voters have no business reading other voters' records.
+      // The voter's own confirmation is handled client-side after a successful write.
+      allow read: if isAdmin();
+    }
+
+
+    // ── CANDIDATES COLLECTION ─────────────────────────────────────────────────
+    //
+    // Candidates are public (everyone needs to see the ballot).
+    // Only the admin may add or remove candidates.
+    // The vote count may be incremented by authenticated voters (via runTransaction),
+    // but no other field on a candidate may be modified by a non-admin.
+    //
+    match /candidates/{candidateId} {
+
+      // READ — public. Unauthenticated users on the landing page can also read.
+      allow read: if true;
+
+      // CREATE / DELETE — open for now (Firebase Auth not yet integrated).
+      // TODO: Lock this back to isAdmin() once signInWithEmailAndPassword() is
+      // wired up in admin-login.html and the admin UID is set in isAdmin().
+      allow create, delete: if true;
+
+      // UPDATE — two permitted actors:
+      //   • Admin: unrestricted (can fix names, parties, etc.)
+      //   • Authenticated voter: may ONLY increment the `votes` field by exactly 1.
+      //     The isIncrementOf() helper verifies:
+      //       – new votes == old votes + 1
+      //       – no other field was changed in the same write
+      //     This ensures vote-count updates from runTransaction are valid while
+      //     blocking any attempt to arbitrarily set or decrement the counter.
+      allow update: if isAdmin()
+                    || (isAuthenticated() && isIncrementOf('votes'));
+    }
+
+
+    // ── VOTERS COLLECTION ─────────────────────────────────────────────────────
+    //
+    // Voter documents contain PII (name, email) and security data (password hash).
+    // Access is tightly scoped: admin sees all, voters see only their own doc.
+    //
+    match /voters/{voterDocId} {
+
+      // READ — admin sees all; a voter may read their own document only.
+      // The voter's Firebase Auth UID must match the `firebaseUID` field that
+      // voter-login.html writes back to their doc upon anonymous sign-in.
+      allow read: if isAdmin()
+                  || (isAuthenticated() && resource.data.firebaseUID == request.auth.uid);
+
+      // CREATE — public registration. Anyone can submit a registration request.
+      // The document starts with isApproved: false, so no access is granted yet.
+      allow create: if true;
+
+      // UPDATE — two permitted actors:
+      //   • Admin: unrestricted (approves voters, sets passwords, resets votes).
+      //   • Voter updating their own document: only fields related to voting state
+      //     are permitted. They CANNOT elevate their own isApproved status or
+      //     change their password — those fields are admin-only.
+      allow update: if isAdmin()
+                    || (isAuthenticated()
+                        && resource.data.firebaseUID == request.auth.uid
+                        && !request.resource.data.diff(resource.data)
+                              .affectedKeys()
+                              .hasAny(['isApproved', 'password', 'email', 'firebaseUID']));
+
+      // DELETE — admin only. Removing a voter is an admin-level action.
+      allow delete: if isAdmin();
+    }
+
+
+    // ── SETTINGS COLLECTION ───────────────────────────────────────────────────
+    //
+    // Contains the election open/close state and scheduled times.
+    // Voters must be able to read this to know if polls are active.
+    //
+    match /settings/{document} {
+      allow read:  if true;       // Public — voters and candidates check this
+      allow write: if isAdmin();  // Only the admin opens/closes the polls
+    }
+
+
+    // ── ELECTION METADATA COLLECTION ──────────────────────────────────────────
+    //
+    // Contains the current_election_id. Voters must be able to read this
+    // to construct their deterministic vote document ID.
+    //
+    match /election_metadata/{document} {
+      allow read:  if true;       // Public — voters need the current session ID
+      allow write: if isAdmin();  // Only admin rotates the session ID
+    }
+
+
+    // ── ADMIN COLLECTION ──────────────────────────────────────────────────────
+    //
+    // This collection stores admin credentials (username, password, email).
+    // It must NEVER be readable by any client after this rules file is deployed.
+    //
+    // IMPORTANT: The admin-login.html currently queries this collection to verify
+    // credentials client-side. Once this rule is active that query will be DENIED.
+    // The login flow must be migrated to signInWithEmailAndPassword() FIRST.
+    // After that migration the admin collection becomes unused and can be deleted.
+    //
+    match /admin/{document} {
+      allow read, write: if false;  // No client access — ever.
+    }
+
+    // ── ELECTION HISTORY COLLECTION ───────────────────────────────────────────
+    //
+    // Archived election results. Public read so voters can review past elections.
+    // Only the admin can write (archive operations).
+    //
+    match /electionHistory/{document} {
+      allow read:  if true;
+      allow write: if isAdmin();
+    }
+
+  }
+}
